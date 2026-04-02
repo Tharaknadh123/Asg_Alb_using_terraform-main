@@ -48,11 +48,6 @@ resource "aws_autoscaling_group" "products_asg" {
   }
 }
 
-# resource "aws_autoscaling_attachment" "asg_attachment" {
-#   autoscaling_group_name = aws_autoscaling_group.products_asg.id
-#   lb_target_group_arn = var.tg_products_arn
-# }
-
 resource "aws_lb_target_group_attachment" "tg_attach" {
   count = var.instance_count
   target_group_arn = var.tg_home_arn

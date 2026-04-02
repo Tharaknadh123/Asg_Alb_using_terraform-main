@@ -41,6 +41,32 @@ The project uses a modular Terraform structure with three main modules:
 
 **Lifecycle Management**: Resources use `create_before_destroy = true` for safe updates. ASG ignores `desired_capacity` changes to prevent drift from auto-scaling events.
 
+## Required Variables
+
+Create a `terraform.tfvars` file with the following (see `terraform.tfvars.example`):
+
+```hcl
+# VPC Configuration
+cidr_block_vpc = "10.0.0.0/16"
+public_sn_cidr = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24", "10.0.4.0/24"]
+
+# EC2 Configuration
+ami_id = "ami-xxxxxxxxx"  # Amazon Linux 2 AMI for us-east-1
+
+# ASG Configuration
+asg_min_instance_size     = 1
+asg_max_instance_size     = 4
+asg_desired_instance_size = 2
+```
+
+**Finding the correct AMI ID:**
+```bash
+aws ec2 describe-images --owners amazon \
+  --filters "Name=name,Values=amzn2-ami-hvm-*-x86_64-gp2" \
+  --query 'sort_by(Images, &CreationDate)[-1].[ImageId,Name]' \
+  --output table --region us-east-1
+```
+
 ## Common Terraform Commands
 
 Initialize and download providers:
@@ -93,15 +119,39 @@ Get ALB DNS endpoint:
 terraform output alb_endpoint
 ```
 
+Target specific modules:
+```bash
+terraform plan -target=module.network
+terraform apply -target=module.loadbalancing
+terraform destroy -target=module.compute
+```
+
 ## Testing the Deployment
 
 After successful apply, test the path-based routing:
 - `http://<alb_endpoint>/` - Routes to static EC2 instances (home page)
 - `http://<alb_endpoint>/products/` - Routes to ASG instances (products page)
+- Note: Listener rule matches `/products` and `/products/*` paths with priority 100
 
 ## Important Notes
 
 - AMI ID must be specified as a variable (no default provided) - use Amazon Linux 2 AMI for the region
-- ASG sizing (min/max/desired) must be provided via variables
-- VPC CIDR and public subnet CIDRs must be provided (4 subnets required)
-- Commented code in files indicates previous implementation attempts (e.g., `aws_security_group_rule`, `aws_autoscaling_attachment`)
+- ASG sizing (min/max/desired) must be provided via variables with validation (min ≥ 1, max ≤ 10)
+- VPC CIDR and public subnet CIDRs must be provided (exactly 4 subnets required)
+- Both target groups have health checks configured (home_tg checks `/`, products_tg checks `/products/`)
+
+## Troubleshooting
+
+**Check target health status:**
+```bash
+aws elbv2 describe-target-health --target-group-arn $(terraform output -json | jq -r '.products_tg_arn.value')
+```
+
+**Verify security group rules:**
+Ensure WebServerSG allows HTTP (port 80) from AlbSG and SSH (port 22) from your IP.
+
+**AMI not found error:**
+AMI IDs are region-specific. Use the AWS CLI command in "Required Variables" section to find the correct AMI for your region.
+
+**State lock issues:**
+If using remote state, ensure DynamoDB table exists for state locking.

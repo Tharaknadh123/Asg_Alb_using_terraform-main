@@ -101,12 +101,3 @@ resource "aws_security_group" "ekart_albsg" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 }
-
-# resource "aws_security_group_rule" "alb_to_server_rule" {
-#   type = "ingress"
-#   from_port = 80
-#   to_port = 80
-#   protocol = "tcp"
-#   source_security_group_id = aws_security_group.ekart_sg["alb_sg"].id
-#   security_group_id = aws_security_group.ekart_sg["webServer"].id
-# }
