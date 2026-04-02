@@ -26,9 +26,9 @@ The project uses a modular Terraform structure with three main modules:
 - Configures listener on port 80 with path-based routing rule (priority 100)
 
 ### Compute Module (`./compute`)
-- Deploys 2 static EC2 instances (`home_app`) for home page, attached to `home_tg`
+- Deploys 2 static EC2 instances (`home_app`) for home page, explicitly attached to `home_tg` via `aws_lb_target_group_attachment` resources
 - Creates launch template for ASG with `productsApp` instances
-- Configures ASG with min/max/desired capacity, attached to `products_tg`
+- Configures ASG with min/max/desired capacity, attached to `products_tg` via the `target_group_arns` parameter
 - Uses two separate user data scripts:
   - `userData.sh`: Installs Apache and serves home page
   - `templateUserData.sh`: Installs Apache and serves products page at `/products/`
