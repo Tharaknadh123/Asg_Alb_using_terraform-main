@@ -1,0 +1,24 @@
+# terraform.tfvars.example
+# Copy this to terraform.tfvars and fill in your values
+
+# VPC Configuration
+cidr_block_vpc = "10.0.0.0/16"
+public_sn_cidr = [
+  "10.0.1.0/24",
+  "10.0.2.0/24",
+  "10.0.3.0/24",
+  "10.0.4.0/24"
+]
+
+# EC2 Configuration
+# Find the latest Amazon Linux 2 AMI for your region:
+# aws ec2 describe-images --owners amazon \
+#   --filters "Name=name,Values=amzn2-ami-hvm-*-x86_64-gp2" \
+#   --query 'sort_by(Images, &CreationDate)[-1].[ImageId,Name]' \
+#   --output table --region us-east-1
+ami_id = ""  # e.g., "ami-0c02fb55b15a5b361"
+
+# ASG Configuration
+asg_min_instance_size     = 1
+asg_max_instance_size     = 4
+asg_desired_instance_size = 2

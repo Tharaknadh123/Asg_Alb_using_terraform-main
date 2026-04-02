@@ -12,6 +12,14 @@ resource "aws_lb_target_group" "home_tg" {
   protocol = "HTTP"
   vpc_id   = var.vpc_id
 
+  health_check {
+    path                = "/"
+    healthy_threshold   = 2
+    unhealthy_threshold = 2
+    timeout             = 5
+    interval            = 30
+  }
+
   lifecycle {
     ignore_changes        = [name]
     create_before_destroy = true
@@ -51,7 +59,7 @@ resource "aws_lb_listener_rule" "lr" {
   }
   condition {
     path_pattern {
-      values = ["*/products*"]
+      values = ["/products", "/products/*"]
     }
   }
 }
